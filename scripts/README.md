@@ -17,8 +17,11 @@ npm install --no-save playwright && npx playwright install chromium
 
 ## C. 파이썬 크롤러 (다나와 + 쿠팡) — `scripts/crawl.py`
 ```bash
-pip install playwright && playwright install chromium
-python scripts/crawl.py --only pampers   # 먼저 1~2개로 확인
-python scripts/crawl.py                  # 전체
+python3 -m pip install playwright && python3 -m playwright install chromium
+python3 scripts/crawl.py --site danawa --only pampers   # 먼저 다나와·1~2개로 확인
+python3 scripts/crawl.py                                # 전체
 ```
-결과: `data-crawl/prices-날짜.json` / `.csv` (CSV는 엑셀에서 바로 열림). 차단되면 해당 사이트만 중단합니다.
+- 결과: `data-crawl/prices-날짜_시각.json` / `.csv` (CSV는 엑셀에서 바로 열림). 상품 하나 끝날 때마다 저장되므로 중간에 멈춰도 남습니다.
+- 사이트 화면의 클래스 이름에 기대지 않고, 브랜드명이 들어간 상품명 주변 글자에서 가격·매수를 읽습니다.
+- 0건이면 `data-crawl/debug/`에 그 페이지의 HTML·스크린샷이 남습니다. 이 파일을 보내 주면 원인을 찾기 쉽습니다.
+- 차단되면 해당 사이트만 중단합니다.
