@@ -57,6 +57,22 @@ def count_guess(name):
     return out
 
 
+# 다나와 옵션 줄: "36매 569원/1매 20,500원" → (36, 569, 20500)
+OPTION_RE = re.compile(r"(\d[\d,]*)\s*매\s*([\d,]+)\s*원\s*/\s*1매\s*([\d,]+)\s*원")
+AD_WORDS = ("첫구매", "광고", "AD", "파워링크")
+
+
+def parse_options(text):
+    seen, out = set(), []
+    for c, per, total in OPTION_RE.findall(text or ""):
+        key = (to_int(c), to_int(total))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"count": to_int(c), "perSheet": to_int(per), "price": to_int(total)})
+    return out
+
+
 def is_blocked(page):
     try:
         return bool(BLOCK_RE.search(page.title() or "")) or "captcha" in page.url
@@ -81,14 +97,22 @@ def scrape(page, site, query, top):
         name = (n.inner_text().strip() if n else "")
         price = to_int(p.inner_text()) if p else None
         counts = count_guess(name)
-        rows.append({
+        options = parse_options(el.inner_text())  # 다나와: 매수별 가격이 이미 나와 있음
+        is_ad = any(w in el.inner_text()[:60] for w in AD_WORDS)
+        row = {
             "name": name,
             "price": price,
             "url": a.get_attribute("href") if a else "",
             "countGuess": counts,
+            "isAd": is_ad,
+            "options": options,
             # 매수 후보가 하나일 때만 1매당 가격을 계산합니다. (참고값)
             "perSheet": round(price / counts[0], 1) if price and len(counts) == 1 else None,
-        })
+        }
+        if options:  # 옵션이 있으면 1매당 가장 싼 옵션을 대표값으로
+            best = min(options, key=lambda o: o["perSheet"])
+            row.update(price=best["price"], countGuess=[best["count"]], perSheet=best["perSheet"])
+        rows.append(row)
     return rows
 
 
@@ -96,7 +120,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", choices=[*SITES, "all"], default="all")
     ap.add_argument("--only", help="상품 id에 이 문자열이 들어간 것만")
-    ap.add_argument("--top", type=int, default=3, help="상품·사이트당 저장할 결과 수")
+    ap.add_argument("--top", type=int, default=5, help="상품·사이트당 저장할 결과 수")
     ap.add_argument("--min-delay", type=float, default=8)
     ap.add_argument("--max-delay", type=float, default=15)
     ap.add_argument("--headless", action="store_true")
@@ -143,11 +167,14 @@ def main():
                    ensure_ascii=False, indent=2), encoding="utf-8")
     with open(out_dir / f"prices-{stamp}.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(["id", "site", "name", "price", "countGuess", "perSheet", "url"])
+        w.writerow(["id", "site", "name", "isAd", "count", "price", "perSheet", "url"])
         for r in results:
             for it in r["items"]:
-                w.writerow([r["id"], r["site"], it["name"], it["price"],
-                            "/".join(map(str, it["countGuess"])), it["perSheet"], it["url"]])
+                # 옵션이 있으면 옵션마다 한 줄, 없으면 상품당 한 줄
+                for o in it.get("options") or [{"count": "/".join(map(str, it["countGuess"])),
+                                                 "price": it["price"], "perSheet": it["perSheet"]}]:
+                    w.writerow([r["id"], r["site"], it["name"], it["isAd"],
+                                o["count"], o["price"], o["perSheet"], it["url"]])
     print(f"저장 완료: data-crawl/prices-{stamp}.json / .csv")
     if blocked_sites:
         print("차단된 사이트:", ", ".join(sorted(blocked_sites)), "→ 시간을 두고 다시 시도하세요.")
