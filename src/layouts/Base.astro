@@ -4,7 +4,7 @@ import '../styles/global.css';
 interface Props { title: string; description: string; jsonLd?: object }
 const { title, description, jsonLd } = Astro.props;
 const siteName = '한장값';
-const fullTitle = Astro.url.pathname === '/' ? `${siteName} | 기저귀·물티슈 1매당 가격 비교` : `${title} | ${siteName}`;
+const fullTitle = Astro.url.pathname === href('/') ? `${siteName} | 기저귀·물티슈 1매당 가격 비교` : `${title} | ${siteName}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const nav = [
   { href: href('/diapers/'), label: '기저귀' },
@@ -17,6 +17,7 @@ const nav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -27,24 +28,29 @@ const nav = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="ko_KR" />
-    <link rel="sitemap" href={href("/sitemap-index.xml")} />
-    <link rel="icon" href={href("/favicon.svg")} type="image/svg+xml" />
+    <link rel="sitemap" href={href('/sitemap-index.xml')} />
+    <link rel="icon" href={href('/favicon.svg')} type="image/svg+xml" />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body>
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
     <p class="disclosure">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
     <header class="site-header">
-      <a class="logo" href={href("/")}>{siteName}</a>
-      <nav aria-label="주요 메뉴">
-        {nav.map((n) => <a href={n.href} aria-current={Astro.url.pathname === n.href ? 'page' : undefined}>{n.label}</a>)}
-      </nav>
+      <div class="inner">
+        <a class="logo" href={href('/')}><span class="logo-mark" aria-hidden="true">1매</span>{siteName}</a>
+        <nav aria-label="주요 메뉴">
+          {nav.map((n) => <a href={n.href} aria-current={Astro.url.pathname === n.href ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
+      </div>
     </header>
-    <main>
+    <main id="main">
       <slot />
     </main>
     <footer class="site-footer">
-      <p>이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 링크를 통해 구매하셔도 가격은 같습니다.</p>
-      <p>가격은 표에 적힌 확인 날짜 기준이며, 쿠팡의 실제 판매가와 다를 수 있습니다. 구매 전 쿠팡에서 최종 가격을 확인하세요.</p>
+      <div class="inner">
+        <p>이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 링크로 사셔도 구매 가격은 같습니다.</p>
+        <p>가격은 적힌 확인 날짜 기준이며 지금 쿠팡 가격과 다를 수 있습니다. 쿠폰·카드·와우 할인은 넣지 않았습니다.</p>
+      </div>
     </footer>
   </body>
 </html>

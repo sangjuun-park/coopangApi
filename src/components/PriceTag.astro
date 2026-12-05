@@ -1,0 +1,16 @@
+---
+import { won } from '../lib/unit';
+interface Props { name: string; total: number; count: number; note?: string }
+const { name, total, count, note } = Astro.props;
+const unit = total / count;
+---
+<figure style="margin:0">
+  <div class="tag" role="img" aria-label={`${name}, ${won(total)}, 1매당 ${won(unit)}`}>
+    <p class="tag-name">{name}</p>
+    <div class="tag-row">
+      <div class="tag-total won">판매가<strong>{won(total)}</strong></div>
+      <div class="tag-unit won"><span>1매당</span><strong>{Math.round(unit).toLocaleString('ko-KR')}</strong><small>원</small></div>
+    </div>
+  </div>
+  {note && <figcaption class="tag-note">{note}</figcaption>}
+</figure>

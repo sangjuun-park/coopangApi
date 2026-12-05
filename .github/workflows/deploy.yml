@@ -2,7 +2,7 @@ name: Build site to gh-pages branch
 
 on:
   push:
-    branches: [claude/project-thread-hko66e]
+    branches: [claude/project-thread-0fbomg, claude/project-thread-hko66e]
   workflow_dispatch:
 
 permissions:

@@ -1,51 +1,49 @@
 ---
-import { href } from '../lib/unit';
 import Base from '../layouts/Base.astro';
 import UnitTable from '../components/UnitTable.astro';
 import data from '../data/diapers.json';
-import { type Product, sortByUnit, unitPrice, displayName, won1, latestCheck } from '../lib/unit';
+import { type Product, sortByUnit, unitPrice, displayName, won1, latestCheck, href } from '../lib/unit';
 
 const products = data.products as Product[];
 const stages = [...new Set(products.map((p) => p.stage).filter((s): s is number => s != null))].sort((a, b) => a - b);
 const asOf = latestCheck(products);
-
-function answerFor(list: Product[]): string {
-  const best = sortByUnit(list).find((p) => unitPrice(p) != null);
-  if (!best || !best.checkedAt) return '아직 가격을 확인한 상품이 없습니다. 확인이 끝나는 대로 1매당 가격 순위를 올립니다.';
-  return `${best.checkedAt} 기준 1매당 가장 싼 상품은 ${displayName(best)}로, 1매당 ${won1(unitPrice(best)!)}입니다.`;
-}
+const bestOf = (list: Product[]) => sortByUnit(list).find((p) => unitPrice(p) != null && p.checkedAt);
 
 const title = '기저귀 1매당 가격 순위 (단계별)';
 const description = '하기스, 팸퍼스, 페넬로페 등 쿠팡 기저귀를 단계별 1매당 가격으로 줄 세웠습니다. 확인 날짜와 기록 중 최저 1매당 가격을 함께 보여줍니다.';
 const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'WebPage',
-  name: title,
-  description,
-  inLanguage: 'ko-KR',
+  '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, inLanguage: 'ko-KR',
   ...(asOf ? { dateModified: asOf } : {}),
-  mainEntity: {
-    '@type': 'ItemList',
-    name: title,
-    itemListElement: sortByUnit(products).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: displayName(p) })),
-  },
+  mainEntity: { '@type': 'ItemList', name: title,
+    itemListElement: sortByUnit(products).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: displayName(p) })) },
 };
+const overall = bestOf(products);
 ---
 <Base title={title} description={description} jsonLd={jsonLd}>
   <h1>{title}</h1>
-  <p class="meta">가격 확인 날짜: {asOf ?? '확인 중'} · 쿠팡 판매가 기준</p>
-  <p class="answer">{answerFor(products)}</p>
+  <p class="lead">단계가 오르면 한 팩에 든 매수가 줄어 한 장 값이 오릅니다. 그래서 순위는 단계마다 따로 매깁니다.</p>
+  <span class="asof">{asOf ? `${asOf} 확인 기준` : '가격 모으는 중'}</span>
+  {overall && <p class="answer">{overall.checkedAt} 기준 1매당 가장 싼 기저귀는 <b>{displayName(overall)}</b>, 1매당 <b>{won1(unitPrice(overall)!)}</b>입니다.</p>}
+  <ul class="jump" aria-label="단계 바로가기">
+    {stages.map((s) => <li><a href={`#stage-${s}`}>{s}단계</a></li>)}
+  </ul>
 
-  {stages.map((s) => (
-    <section>
-      <h2 id={`stage-${s}`}>{s}단계 기저귀 1매당 가격</h2>
-      <p>{answerFor(products.filter((p) => p.stage === s))}</p>
-      <UnitTable products={products.filter((p) => p.stage === s)} caption={`${s}단계 기저귀, 1매당 가격이 싼 순`} />
-    </section>
-  ))}
+  {stages.map((s) => {
+    const list = products.filter((p) => p.stage === s);
+    const best = bestOf(list);
+    return (
+      <section id={`stage-${s}`}>
+        <h2>{s}단계 기저귀 1매당 가격</h2>
+        {best && <p class="answer">{s}단계에서는 <b>{displayName(best)}</b>가 1매당 <b>{won1(unitPrice(best)!)}</b>으로 가장 쌉니다 ({best.checkedAt} 확인).</p>}
+        <UnitTable products={list} caption={`${s}단계, 1매당 가격이 싼 순`} label={`${s}단계 기저귀`} />
+      </section>
+    );
+  })}
 
-  <h2>1매당 가격은 이렇게 계산합니다</h2>
-  <p>1매당 가격 = 판매가 ÷ 전체 매수입니다. 예를 들어 102매가 58,400원이면 1매당 약 572.5원입니다. 묶음 상품은 팩 수 × 팩당 매수를 전체 매수로 씁니다. 쿠폰과 와우 할인처럼 사람마다 다른 할인은 넣지 않았습니다.</p>
-  <p>같은 브랜드라도 단계가 올라가면 한 팩에 든 매수가 줄어서 1매당 가격이 오릅니다. 그래서 순위는 단계별로 따로 매깁니다.</p>
-  <p><a href={href("/about/")}>계산 방법과 가격 확인 기준 자세히 보기</a></p>
+  <h2>읽는 법</h2>
+  <ul class="note">
+    <li>1매당 = 판매가 ÷ 전체 매수입니다. 쿠폰·카드·와우 할인은 사람마다 달라서 넣지 않았습니다.</li>
+    <li>"기록 중 최저 1매당"은 이 사이트가 기록을 시작한 뒤의 최저가입니다. 쿠팡 전체 기간의 역대 최저가는 아닙니다.</li>
+  </ul>
+  <p class="note"><a href={href('/about/')}>계산 방법과 가격 확인 기준 자세히 보기</a></p>
 </Base>
