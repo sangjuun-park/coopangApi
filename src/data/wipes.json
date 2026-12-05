@@ -1,0 +1,12 @@
+{
+  "category": "아기 물티슈",
+  "unit": "매",
+  "note": "가격(price)과 확인 날짜(checkedAt)는 쿠팡 상품 페이지를 사람이 직접 보고 적습니다. 비어 있으면 아직 확인하지 않은 상품입니다.",
+  "products": [
+    { "id": "wipes-1", "brand": "베베숲", "line": "", "type": "캡형", "stage": null, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "wipes-2", "brand": "몽디에스", "line": "", "type": "캡형", "stage": null, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "wipes-3", "brand": "탐사", "line": "", "type": "캡형", "stage": null, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "wipes-4", "brand": "하기스", "line": "", "type": "캡형", "stage": null, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "wipes-5", "brand": "순수한면", "line": "", "type": "캡형", "stage": null, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] }
+  ]
+}

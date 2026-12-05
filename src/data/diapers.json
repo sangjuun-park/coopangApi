@@ -1,0 +1,22 @@
+{
+  "category": "기저귀",
+  "unit": "매",
+  "note": "가격(price)과 확인 날짜(checkedAt)는 쿠팡 상품 페이지를 사람이 직접 보고 적습니다. 비어 있으면 아직 확인하지 않은 상품입니다.",
+  "products": [
+    { "id": "huggies-naturemade-band-5", "brand": "하기스", "line": "네이처메이드", "type": "밴드형", "stage": 5, "count": 102, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "huggies-naturemade-band-4", "brand": "하기스", "line": "네이처메이드", "type": "밴드형", "stage": 4, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "huggies-naturemade-panty-4", "brand": "하기스", "line": "네이처메이드", "type": "팬티형", "stage": 4, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "huggies-naturemade-panty-5", "brand": "하기스", "line": "네이처메이드", "type": "팬티형", "stage": 5, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "huggies-magiccomfort-band-3", "brand": "하기스", "line": "매직컴포트", "type": "밴드형", "stage": 3, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "pampers-babydry-panty-5", "brand": "팸퍼스", "line": "베이비드라이", "type": "팬티형", "stage": 5, "count": 144, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "pampers-babydry-panty-4", "brand": "팸퍼스", "line": "베이비드라이", "type": "팬티형", "stage": 4, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "pampers-babydry-band-3", "brand": "팸퍼스", "line": "베이비드라이", "type": "밴드형", "stage": 3, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "penelope-panty-4", "brand": "페넬로페", "line": "", "type": "팬티형", "stage": 4, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "penelope-band-3", "brand": "페넬로페", "line": "", "type": "밴드형", "stage": 3, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "kindoh-panty-4", "brand": "킨도", "line": "", "type": "팬티형", "stage": 4, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "mamypoko-panty-4", "brand": "마미포코", "line": "", "type": "팬티형", "stage": 4, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "momolabit-panty-4", "brand": "모모래빗", "line": "", "type": "팬티형", "stage": 4, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "libero-panty-4", "brand": "리베로", "line": "", "type": "팬티형", "stage": 4, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] },
+    { "id": "nabizam-panty-4", "brand": "나비잠", "line": "", "type": "팬티형", "stage": 4, "count": null, "price": null, "checkedAt": null, "url": "", "history": [] }
+  ]
+}

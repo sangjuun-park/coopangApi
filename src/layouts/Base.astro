@@ -1,0 +1,50 @@
+---
+import { href } from '../lib/unit';
+import '../styles/global.css';
+interface Props { title: string; description: string; jsonLd?: object }
+const { title, description, jsonLd } = Astro.props;
+const siteName = '한장값';
+const fullTitle = Astro.url.pathname === '/' ? `${siteName} | 기저귀·물티슈 1매당 가격 비교` : `${title} | ${siteName}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const nav = [
+  { href: href('/diapers/'), label: '기저귀' },
+  { href: href('/wipes/'), label: '물티슈' },
+  { href: href('/about/'), label: '계산 방법' },
+];
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="ko_KR" />
+    <link rel="sitemap" href={href("/sitemap-index.xml")} />
+    <link rel="icon" href={href("/favicon.svg")} type="image/svg+xml" />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body>
+    <p class="disclosure">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    <header class="site-header">
+      <a class="logo" href={href("/")}>{siteName}</a>
+      <nav aria-label="주요 메뉴">
+        {nav.map((n) => <a href={n.href} aria-current={Astro.url.pathname === n.href ? 'page' : undefined}>{n.label}</a>)}
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 링크를 통해 구매하셔도 가격은 같습니다.</p>
+      <p>가격은 표에 적힌 확인 날짜 기준이며, 쿠팡의 실제 판매가와 다를 수 있습니다. 구매 전 쿠팡에서 최종 가격을 확인하세요.</p>
+    </footer>
+  </body>
+</html>
