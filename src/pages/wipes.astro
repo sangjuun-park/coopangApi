@@ -3,12 +3,11 @@ import Base from '../layouts/Base.astro';
 import UnitTable from '../components/UnitTable.astro';
 import data from '../data/wipes.json';
 import { type Product, sortByUnit, unitPrice, displayName, won1, latestCheck, href } from '../lib/unit';
-
 const products = data.products as Product[];
 const asOf = latestCheck(products);
 const best = sortByUnit(products).find((p) => unitPrice(p) != null && p.checkedAt);
 const title = '아기 물티슈 1매당 가격 순위';
-const description = '쿠팡에서 많이 사는 아기 물티슈를 1매당 가격으로 줄 세웠습니다. 확인 날짜와 기록 중 최저 1매당 가격을 함께 보여줍니다.';
+const description = '쿠팡에서 많이 사는 아기 물티슈를 1매당 가격으로 줄 세웠습니다. 지금 사도 되는지, 기록 중 최저가와 함께 알려드립니다.';
 const jsonLd = {
   '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, inLanguage: 'ko-KR',
   ...(asOf ? { dateModified: asOf } : {}),
@@ -17,16 +16,16 @@ const jsonLd = {
 };
 ---
 <Base title={title} description={description} jsonLd={jsonLd}>
-  <h1>{title}</h1>
-  <p class="lead">물티슈는 묶음 구성이 제각각이라 팩 값만 보면 헷갈립니다. 전체 매수로 나눠 한 장 값으로 비교합니다.</p>
-  <span class="asof">{asOf ? `${asOf} 확인 기준` : '가격 모으는 중'}</span>
-  {best && <p class="answer">{best.checkedAt} 기준 1매당 가장 싼 아기 물티슈는 <b>{displayName(best)}</b>, 1매당 <b>{won1(unitPrice(best)!)}</b>입니다.</p>}
-  <h2>물티슈 1매당 가격</h2>
-  <UnitTable products={products} caption="1매당 가격이 싼 순" label="아기 물티슈" />
+  <h1>아기 물티슈 1매당 가격 순위</h1>
+  <p class="lead">묶음 구성이 제각각이라 팩 값만 보면 헷갈려요. 전체 매수로 나눠 한 장 값으로 비교해요.</p>
+  <p class="asof">{asOf ? `${asOf} 확인 기준 · 쿠팡 판매가` : '지금 가격을 모으는 중이에요'}</p>
+  {best && <p class="verdict">1매당 가장 싼 아기 물티슈는 <b>{displayName(best)}</b>, 1매당 <b>{won1(unitPrice(best)!)}</b>이에요. ({best.checkedAt} 확인)</p>}
+  <h2>순위</h2>
+  <UnitTable products={products} caption="아기 물티슈, 1매당 가격이 싼 순" label="아기 물티슈" />
   <h2>읽는 법</h2>
   <ul class="note">
-    <li>1매당 = 판매가 ÷ (팩 수 × 팩당 매수)입니다.</li>
-    <li>원단 두께와 크기가 달라서, 한 장 값이 싸다고 품질까지 같지는 않습니다.</li>
+    <li>1매당 = 판매가 ÷ (팩 수 × 팩당 매수).</li>
+    <li>원단 두께와 크기가 달라서, 한 장 값이 싸다고 품질까지 같지는 않아요.</li>
   </ul>
-  <p class="note"><a href={href('/about/')}>계산 방법과 가격 확인 기준 자세히 보기</a></p>
+  <p class="more"><a href={href('/about/')}>계산 방법과 가격 확인 기준</a></p>
 </Base>

@@ -1,5 +1,6 @@
 ---
 import { type Product, unitPrice, lowestUnit, won, won1, sortByUnit } from '../lib/unit';
+import ProductCard from './ProductCard.astro';
 interface Props { products: Product[]; caption: string; label: string }
 const { products, caption, label } = Astro.props;
 const priced = sortByUnit(products).filter((p) => unitPrice(p) != null);
@@ -7,43 +8,27 @@ const waiting = products.filter((p) => unitPrice(p) == null);
 const nameOf = (p: Product) => [p.brand, p.line].filter(Boolean).join(' ');
 ---
 {priced.length > 0 && (
-  <table class="rank">
-    <caption>{caption}</caption>
-    <thead>
-      <tr>
-        <th scope="col">순위</th>
-        <th scope="col">상품</th>
-        <th scope="col" class="r">1매당</th>
-        <th scope="col" class="r">판매가</th>
-        <th scope="col" class="r">기록 중 최저 1매당</th>
-        <th scope="col">확인 날짜</th>
-      </tr>
-    </thead>
-    <tbody>
-      {priced.map((p, i) => {
-        const low = lowestUnit(p);
-        return (
-          <tr>
-            <td class="pos">{i + 1}</td>
-            <th scope="row" class="name">
-              {p.url ? <a class="buy" href={p.url} rel="sponsored nofollow noopener" target="_blank">{nameOf(p)}</a> : nameOf(p)}
-              <span class="sub">{p.type} · {p.count}매</span>
-            </th>
-            <td class="unit r won">{won1(unitPrice(p)!)}</td>
-            <td class="total r won">{won(p.price!)}<span class="sub">{p.checkedAt} 확인</span></td>
-            <td class="low r won">{low ? `${won1(low.value)} (${low.date})` : '–'}</td>
-            <td class="date">{p.checkedAt}</td>
-          </tr>
-        );
-      })}
-    </tbody>
-  </table>
+  <div class="cards">
+    {priced.map((p, i) => <ProductCard p={p} rank={i + 1} />)}
+  </div>
 )}
 {waiting.length > 0 && (
   <div class="waiting">
-    <p>{priced.length > 0 ? `아래 ${waiting.length}개 상품은 가격을 확인하는 대로 순위에 넣습니다.` : `${label} 가격을 모으는 중입니다. 아래 ${waiting.length}개 상품의 쿠팡 가격을 확인하는 대로 1매당 순위를 올립니다.`}</p>
-    <ul>
-      {waiting.map((p) => <li>{nameOf(p)} {p.type}</li>)}
-    </ul>
+    <p>{priced.length > 0 ? `가격 확인을 기다리는 상품 ${waiting.length}개` : `${label} 가격을 모으는 중이에요. 아래 ${waiting.length}개 상품의 쿠팡 가격을 확인하는 대로 1매당 순위를 올려요.`}</p>
+    <ul>{waiting.map((p) => <li>{nameOf(p)} <span>{p.type}</span></li>)}</ul>
   </div>
+)}
+{priced.length > 0 && (
+  <details class="astable">
+    <summary>표로 보기</summary>
+    <table>
+      <caption>{caption}</caption>
+      <thead><tr><th scope="col">순위</th><th scope="col">상품</th><th scope="col">1매당</th><th scope="col">판매가</th><th scope="col">매수</th><th scope="col">기록 중 최저 1매당</th><th scope="col">확인 날짜</th></tr></thead>
+      <tbody>
+        {priced.map((p, i) => { const low = lowestUnit(p); return (
+          <tr><td>{i + 1}</td><th scope="row">{nameOf(p)} {p.type}</th><td>{won1(unitPrice(p)!)}</td><td>{won(p.price!)}</td><td>{p.count}매</td><td>{low ? `${won1(low.value)} (${low.date})` : '–'}</td><td>{p.checkedAt}</td></tr>
+        ); })}
+      </tbody>
+    </table>
+  </details>
 )}
