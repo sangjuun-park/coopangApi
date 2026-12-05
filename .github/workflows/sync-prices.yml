@@ -1,0 +1,44 @@
+name: 시트 가격을 사이트에 반영
+
+# 구글 시트의 '기록'을 읽어 src/data/*.json 을 고치고, 바뀌었으면 사이트를 다시 배포합니다.
+# 쿠팡에는 접속하지 않습니다. 내 구글 시트(Apps Script)만 읽습니다.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 13 * * *' # 매일 밤 10시 (한국 시간)
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-prices
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시트 읽어서 데이터 고치기
+        env:
+          SHEET_URL: ${{ secrets.SHEET_URL }}
+        run: node scripts/sync-sheet.mjs
+      - name: 바뀐 게 있으면 저장하고 다시 배포
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- src/data; then
+            echo "바뀐 가격이 없어요."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data
+          git commit -q -m "시트 가격 반영 $(TZ=Asia/Seoul date +%F)"
+          git push
+          # GITHUB_TOKEN으로 올린 커밋은 배포를 자동으로 깨우지 않아서 직접 부릅니다.
+          gh workflow run deploy.yml --ref "${GITHUB_REF_NAME}"

@@ -1,0 +1,144 @@
+---
+// 운영자 전용: 원클릭 기록 버튼 설치 페이지. 검색에 안 나오게 noindex + 사이트맵 제외.
+import diapers from '../data/diapers.json';
+import wipes from '../data/wipes.json';
+import source from '../recorder/bookmarklet.js?raw';
+import appsScript from '../../recorder/apps-script.gs?raw';
+import type { Dataset, Product } from '../lib/unit';
+
+const name = (p: Product) => [p.brand, p.line, p.type, p.stage ? `${p.stage}단계` : '', p.count ? `${p.count}매` : ''].filter(Boolean).join(' ');
+const products = ([diapers, wipes] as Dataset[]).flatMap((d) => d.products.map((p) => ({
+  id: p.id, cat: d.category, name: name(p), brand: p.brand, line: p.line, type: p.type, stage: p.stage, count: p.count,
+})));
+// 주석 줄과 들여쓰기만 걷어 냅니다. (북마크 주소 길이를 줄이려고)
+const code = source.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//')).join('\n');
+---
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>기록 버튼 설치 | 한장값 (운영자용)</title>
+  <style>
+    :root { --ink:#1d2327; --muted:#5b6770; --line:#e3e7ea; --accent:#1f6f5c; --soft:#eef5f2; }
+    body { margin:0; font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; color:var(--ink); background:#fbfaf7; line-height:1.7; }
+    main { max-width:760px; margin:0 auto; padding:1.5rem 1rem 4rem; word-break:keep-all; }
+    h1 { font-size:1.6rem; line-height:1.3; margin:.5rem 0; }
+    h2 { font-size:1.2rem; margin:2.2rem 0 .5rem; padding-top:1rem; border-top:1px solid var(--line); }
+    .step { display:inline-block; background:var(--ink); color:#fff; border-radius:99px; padding:0 .6rem; font-size:.85rem; margin-right:.4rem; }
+    ol li { margin:.35rem 0; } .muted { color:var(--muted); font-size:.92rem; }
+    b.ui { background:#fff; border:1px solid #bbb; border-radius:5px; padding:0 .35rem; font-weight:600; white-space:nowrap; }
+    .note { background:var(--soft); border-radius:8px; padding:.8rem 1rem; }
+    .warn { background:#fff4e5; border-radius:8px; padding:.8rem 1rem; }
+    label { display:block; font-weight:700; margin:.9rem 0 .3rem; }
+    input { width:100%; padding:.6rem .7rem; font-size:1rem; border:1px solid #999; border-radius:8px; }
+    button { font-size:1rem; padding:.6rem 1rem; border-radius:8px; border:1px solid var(--ink); background:#fff; cursor:pointer; }
+    button.primary { background:var(--ink); color:#fff; }
+    .bm-wrap { margin-top:1rem; padding:1.2rem; border:2px dashed var(--accent); border-radius:12px; text-align:center; background:#fff; }
+    a.bm { display:inline-block; font-size:1.15rem; font-weight:800; background:var(--accent); color:#fff; padding:.7rem 1.2rem; border-radius:10px; text-decoration:none; cursor:grab; }
+    pre { background:#1d2327; color:#e8eef1; padding:1rem; border-radius:8px; overflow:auto; max-height:220px; font-size:.78rem; }
+    .row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="muted">한장값 운영자용 페이지 · 검색엔진에 노출되지 않아요</p>
+  <h1>쿠팡 가격 원클릭 기록 버튼</h1>
+  <p>쿠팡 상품 페이지를 연 상태에서 북마크 버튼을 한 번 누르면, 그 화면에 보이는 <b>상품명·가격·매수·주소·날짜</b>를 읽어 내 구글 시트에 한 줄로 저장해요. 저장 전에 작은 창에서 내용을 확인하고 고칠 수 있어요.</p>
+  <div class="note">
+    <b>이 버튼이 하지 않는 일</b>: 다른 쿠팡 페이지를 열거나, 자동으로 여러 상품을 돌거나, 정해진 시간에 혼자 실행되지 않아요. 내가 보고 있는 페이지 하나를, 내가 누를 때만 읽어요. 그래서 크롤링이 아니라 손으로 적는 일을 빠르게 하는 도구예요.
+  </div>
+  <p class="muted">준비물: PC의 크롬·엣지·웨일 브라우저, 구글 계정. 처음 한 번 설치에 15분쯤 걸려요. 휴대폰 브라우저는 북마크 버튼을 누르기 불편해서 PC를 권해요.</p>
+
+  <h2><span class="step">1</span>구글 시트 만들기</h2>
+  <ol>
+    <li><a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>를 눌러 새 구글 시트를 만들어요. 왼쪽 위 제목을 <b>한장값 가격 기록</b>으로 바꿔요.</li>
+    <li>시트 위쪽 메뉴에서 <b class="ui">확장 프로그램</b> → <b class="ui">Apps Script</b>를 눌러요. 새 탭에 코드 편집 화면이 열려요.</li>
+    <li>편집 화면에 이미 있는 <code>function myFunction() {'{'} {'}'}</code>를 모두 지우고, 아래 <b class="ui">코드 복사</b> 버튼으로 복사한 코드를 붙여 넣어요.</li>
+  </ol>
+  <div class="row"><button type="button" id="copy-gs" class="primary">코드 복사</button><span id="copy-gs-msg" class="muted"></span></div>
+  <pre id="gs">{appsScript}</pre>
+  <ol start="4">
+    <li>코드 위쪽의 <code>const KEY = '여기에-비밀번호를-적으세요';</code> 줄에서 따옴표 안을 <b>나만 아는 비밀번호</b>로 바꿔요. 예: <code>'hj-7Qm2xK9p'</code> (영문·숫자 10자 이상). 이 비밀번호는 3단계에서 한 번 더 적어요.</li>
+    <li>위쪽의 디스크 모양 <b class="ui">저장</b>(또는 Ctrl+S)을 눌러요.</li>
+  </ol>
+
+  <h2><span class="step">2</span>웹 앱으로 배포하기</h2>
+  <ol>
+    <li>오른쪽 위 파란 <b class="ui">배포</b> → <b class="ui">새 배포</b>를 눌러요.</li>
+    <li>왼쪽 <b>유형 선택</b> 옆 톱니바퀴 ⚙ → <b class="ui">웹 앱</b>을 골라요.</li>
+    <li>설명은 비워 두고, <b>다음 사용자 인증 정보로 실행</b>은 <b class="ui">나</b>, <b>액세스 권한이 있는 사용자</b>는 <b class="ui">모든 사용자</b>로 골라요.<br><span class="muted">'모든 사용자'여야 버튼과 사이트가 시트에 닿을 수 있어요. 비밀번호가 없으면 저장은 거절돼요. 기록된 가격 목록은 주소를 아는 사람이 볼 수 있지만, 사이트에 공개할 가격이라 문제없어요.</span></li>
+    <li><b class="ui">배포</b>를 누르면 <b>액세스 승인</b> 창이 떠요. <b class="ui">액세스 승인</b> → 내 구글 계정 선택 → "Google에서 확인하지 않은 앱" 화면이 나오면 왼쪽 아래 <b class="ui">고급</b> → <b class="ui">(안전하지 않은 페이지)로 이동</b> → <b class="ui">허용</b>을 눌러요. 내가 만든 스크립트라서 나오는 경고예요.</li>
+    <li>완료 화면의 <b>웹 앱 URL</b>(<code>https://script.google.com/macros/s/…/exec</code>)을 <b class="ui">복사</b>해요.</li>
+  </ol>
+  <p class="warn">나중에 코드를 고치면 <b class="ui">배포</b> → <b class="ui">배포 관리</b> → 연필 ✎ → 버전 <b class="ui">새 버전</b> → <b class="ui">배포</b>를 해야 반영돼요. 이렇게 하면 URL은 그대로예요.</p>
+
+  <h2><span class="step">3</span>내 버튼 만들기</h2>
+  <p>아래 두 칸을 채우고 <b class="ui">버튼 만들기</b>를 눌러요. 적은 내용은 이 브라우저에만 남고 어디에도 보내지 않아요.</p>
+  <label for="ep">웹 앱 URL (2단계에서 복사한 주소)</label>
+  <input id="ep" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+  <label for="key">비밀번호 (1단계에서 KEY에 적은 것)</label>
+  <input id="key" autocomplete="off" />
+  <p class="row" style="margin-top:1rem"><button type="button" id="make" class="primary">버튼 만들기</button><span id="make-msg" class="muted"></span></p>
+
+  <div class="bm-wrap" id="bm-wrap" hidden>
+    <p style="margin-top:0"><b>이 초록 버튼을 마우스로 꾹 눌러, 브라우저 위쪽 북마크바로 끌어다 놓으세요.</b></p>
+    <a class="bm" id="bm" href="#">📌 한장값 기록</a>
+    <p class="muted" style="margin-bottom:0">북마크바가 안 보이면 <b class="ui">Ctrl</b>+<b class="ui">Shift</b>+<b class="ui">B</b> (맥은 <b class="ui">⌘</b>+<b class="ui">Shift</b>+<b class="ui">B</b>)를 눌러 켜요. 이 페이지에서 버튼을 눌러도 동작하지 않아요(일부러 막아 뒀어요).<br>사이트에 상품을 새로 넣으면 버튼 안의 상품 목록이 옛것이라, 여기서 버튼을 다시 만들어 북마크를 바꿔 주세요.</p>
+  </div>
+
+  <h2><span class="step">4</span>쓰는 법</h2>
+  <ol>
+    <li>쿠팡에서 기록할 상품 페이지를 열어요. 옵션(단계·매수)이 여러 개면 기록할 옵션을 먼저 골라요.</li>
+    <li>북마크바의 <b class="ui">📌 한장값 기록</b>을 눌러요. 오른쪽 위에 작은 창이 떠요.</li>
+    <li>창에서 확인해요.
+      <ul>
+        <li><b>우리 사이트의 어떤 상품인가요?</b> 상품명으로 짐작해 골라 둬요. 틀리면 바꿔요. 사이트에 없는 상품이면 "목록에 없는 상품"으로 두면 시트에만 남아요.</li>
+        <li><b>가격</b>: 쿠폰·와우 할인을 뺀 판매가를 넣어요. 가격 후보가 여러 개 보이면 눌러서 바꿀 수 있어요.</li>
+        <li><b>전체 매수</b>: "34매 × 3팩 = 102" 처럼 셈을 보여 줘요. 빨간 안내가 뜨거나 셈이 틀리면 직접 고쳐요.</li>
+      </ul>
+    </li>
+    <li><b class="ui">시트에 저장</b>을 누르면 시트의 <b>기록</b> 탭에 한 줄이 생겨요. 시트에서 매수·가격을 고쳐도 돼요.</li>
+    <li>저장이 안 되면 <b class="ui">복사</b>를 눌러 시트 빈 줄에 붙여 넣어요.</li>
+  </ol>
+  <p class="muted">창을 닫으려면 × 또는 Esc, 버튼을 한 번 더 눌러도 닫혀요.</p>
+
+  <h2><span class="step">5</span>시트 가격을 사이트에 자동 반영 (한 번만 설정)</h2>
+  <ol>
+    <li><a href="https://github.com/sangjuun-park/coopangApi/settings/secrets/actions/new" target="_blank" rel="noopener">GitHub 저장소의 새 비밀값 만들기</a> 페이지를 열어요.</li>
+    <li><b>Name</b>에 <code>SHEET_URL</code>, <b>Secret</b>에 2단계의 웹 앱 URL을 붙여 넣고 <b class="ui">Add secret</b>을 눌러요.</li>
+    <li>이제 매일 밤 10시에 시트의 기록이 사이트 가격·가격 이력에 들어가요. 바로 반영하고 싶으면 <a href="https://github.com/sangjuun-park/coopangApi/actions/workflows/sync-prices.yml" target="_blank" rel="noopener">반영 작업 페이지</a>에서 <b class="ui">Run workflow</b> → 초록 <b class="ui">Run workflow</b>를 눌러요. 몇 분 뒤 사이트가 바뀌어요.</li>
+    <li>실행 결과 화면 아래 <b>요약</b>에 반영된 상품과 "확인이 필요한 줄"(상품을 안 고른 줄, 매수가 사이트와 다른 줄)이 나와요.</li>
+  </ol>
+  <p class="muted">같은 상품을 하루에 여러 번 기록하면 마지막 기록만 써요. 사이트에 적힌 매수와 다른 매수로 기록한 줄은 1매당 가격이 섞이지 않게 건너뛰어요.</p>
+</main>
+
+<script is:inline define:vars={{ code, products }}>
+  const $ = (id) => document.getElementById(id);
+  const ep = $('ep'), key = $('key');
+  ep.value = localStorage.getItem('hj-ep') || '';
+  key.value = localStorage.getItem('hj-key') || '';
+
+  $('copy-gs').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('gs').textContent); $('copy-gs-msg').textContent = '복사했어요. Apps Script 편집 화면에 붙여 넣으세요.'; }
+    catch { $('copy-gs-msg').textContent = '복사가 막혔어요. 아래 상자를 드래그해 복사하세요.'; }
+  });
+
+  $('make').addEventListener('click', () => {
+    const endpoint = ep.value.trim(), k = key.value.trim(), msg = $('make-msg');
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(endpoint)) { msg.textContent = '웹 앱 URL은 https://script.google.com/macros/s/…/exec 모양이어야 해요.'; return; }
+    if (k.length < 6 || k.startsWith('여기에')) { msg.textContent = '1단계에서 바꾼 비밀번호를 적어 주세요.'; return; }
+    localStorage.setItem('hj-ep', endpoint); localStorage.setItem('hj-key', k);
+    const cfg = JSON.stringify({ endpoint, key: k, products });
+    const bm = $('bm');
+    bm.href = 'javascript:' + encodeURIComponent('(' + code + ')(' + cfg + ');void 0');
+    $('bm-wrap').hidden = false;
+    msg.textContent = `버튼을 만들었어요. 상품 ${products.length}개가 들어 있어요.`;
+    bm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('bm').addEventListener('click', (e) => { e.preventDefault(); alert('이 버튼은 북마크바로 끌어다 놓은 뒤, 쿠팡 상품 페이지에서 눌러 주세요.'); });
+</script>
+</body>
+</html>
