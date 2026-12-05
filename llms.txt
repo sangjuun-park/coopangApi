@@ -1,0 +1,7 @@
+# 한장값
+
+> 쿠팡에서 파는 기저귀와 아기 물티슈를 1매당 가격으로 비교하고, 확인 날짜별로 가격을 기록하는 사이트입니다.
+
+- [기저귀 1매당 가격 순위 (단계별)](https://sangjuun-park.github.io/coopangApi/diapers/): 단계별 1매당 가격과 기록 중 최저 1매당 가격
+- [아기 물티슈 1매당 가격 순위](https://sangjuun-park.github.io/coopangApi/wipes/): 물티슈 1매당 가격
+- [계산 방법과 가격 확인 기준](https://sangjuun-park.github.io/coopangApi/about/): 계산식, 갱신 주기, 제휴 고지
