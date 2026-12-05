@@ -11,6 +11,14 @@
 ## B. 쿠팡 검색 자동 수집 (느리게)
 ```bash
 npm install --no-save playwright && npx playwright install chromium
-node scripts/crawl-coupang.mjs pampers   # 먼저 1~2개로 확인
+
 ```
 상품당 8~15초 간격, 차단되면 중단합니다. 결과: `data-crawl/coupang-날짜.json`
+
+## C. 파이썬 크롤러 (다나와 + 쿠팡) — `scripts/crawl.py`
+```bash
+pip install playwright && playwright install chromium
+python scripts/crawl.py --only pampers   # 먼저 1~2개로 확인
+python scripts/crawl.py                  # 전체
+```
+결과: `data-crawl/prices-날짜.json` / `.csv` (CSV는 엑셀에서 바로 열림). 차단되면 해당 사이트만 중단합니다.
