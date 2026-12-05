@@ -9,7 +9,12 @@
     "preview": "astro preview"
   },
   "dependencies": {
+    "@astrojs/react": "^7.1.9",
+    "@astrojs/sitemap": "^3.7.7",
+    "antd-mobile": "^5.43.0",
+    "antd-mobile-icons": "^0.3.0",
     "astro": "^7.4.14",
-    "@astrojs/sitemap": "^3.7.7"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }

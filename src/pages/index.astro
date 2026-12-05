@@ -1,20 +1,15 @@
 ---
-import { href } from '../lib/unit';
 import Base from '../layouts/Base.astro';
+import { HomePage } from '../m/Pages';
 import diapers from '../data/diapers.json';
 import wipes from '../data/wipes.json';
 import { type Product, latestCheck } from '../lib/unit';
-const asOf = latestCheck([...(diapers.products as Product[]), ...(wipes.products as Product[])]);
-const description = '기저귀와 아기 물티슈를 1매당 가격으로 비교합니다. 쿠팡 판매가를 날짜와 함께 기록해 지금 가격이 싼지 알려드립니다.';
+const all = [...(diapers.products as Product[]), ...(wipes.products as Product[])];
+// 계산 예시: 2026-08-22 기사에 실린 쿠팡 가격 (하기스 네이처메이드 밴드형 5단계 102매 58,400원)
+const example: Product = { id: 'example', brand: '하기스', line: '네이처메이드', type: '밴드형', stage: 5, count: 102, price: 58400, checkedAt: '2026-08-22', url: '', history: [] };
+const description = '기저귀와 아기 물티슈를 1매당 가격으로 비교하고, 지금 사도 되는지 알려드립니다. 쿠팡 판매가를 날짜별로 기록합니다.';
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: '한장값', inLanguage: 'ko-KR', description };
 ---
 <Base title="한장값" description={description} jsonLd={jsonLd}>
-  <h1>기저귀·물티슈, 1매당 얼마인지 한눈에</h1>
-  <p class="lead">쿠팡에서 파는 기저귀와 아기 물티슈를 1매당 가격으로 줄 세우고, 가격을 날짜별로 기록합니다.</p>
-  <p class="meta">마지막 가격 확인: {asOf ?? '확인 중'}</p>
-  <div class="cards">
-    <a class="card" href={href("/diapers/")}><strong>기저귀 1매당 가격 순위</strong><span>단계별(3·4·5단계)로 비교</span></a>
-    <a class="card" href={href("/wipes/")}><strong>아기 물티슈 1매당 가격 순위</strong><span>캡형 물티슈 비교</span></a>
-    <a class="card" href={href("/about/")}><strong>계산 방법</strong><span>가격 확인 기준과 제휴 고지</span></a>
-  </div>
+  <HomePage base={import.meta.env.BASE_URL.replace(/\/$/, '')} products={all} example={example} asOf={latestCheck(all)} />
 </Base>
