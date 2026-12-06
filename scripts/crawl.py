@@ -20,7 +20,7 @@
 결과가 0건이면 data-crawl/debug/ 에 그 페이지의 HTML과 스크린샷을 남깁니다.
 """
 import argparse, csv, json, random, re, sys, time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
@@ -212,6 +212,35 @@ def save(results, blocked, stamp):
                                 o["count"], o["price"], o["perSheet"], it["url"]])
 
 
+STATE_FILE = OUT_DIR / "state.json"
+BACKOFF_HOURS, BACKOFF_MAX = 3, 48  # 차단되면 3시간 → 6 → 12 → … 최대 48시간 쉼
+
+
+def load_state():
+    try:
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def save_state(state):
+    OUT_DIR.mkdir(exist_ok=True)
+    STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def mark_blocked(state, site):
+    s = state.setdefault(site, {"strikes": 0})
+    s["strikes"] += 1
+    hours = min(BACKOFF_HOURS * 2 ** (s["strikes"] - 1), BACKOFF_MAX)
+    s["restUntil"] = (datetime.now() + timedelta(hours=hours)).isoformat(timespec="minutes")
+    return hours
+
+
+def resting_until(state, site):
+    until = state.get(site, {}).get("restUntil")
+    return until if until and datetime.fromisoformat(until) > datetime.now() else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", choices=[*SITES, "all"], default="all")
@@ -220,6 +249,7 @@ def main():
     ap.add_argument("--min-delay", type=float, default=8)
     ap.add_argument("--max-delay", type=float, default=15)
     ap.add_argument("--headless", action="store_true")
+    ap.add_argument("--ignore-rest", action="store_true", help="차단 후 쉬는 시간을 무시하고 바로 시도")
     args = ap.parse_args()
 
     products = json.loads((ROOT / "src/data/diapers.json").read_text(encoding="utf-8"))["products"]
@@ -228,6 +258,18 @@ def main():
     if not products:
         sys.exit("조건에 맞는 상품이 없어요.")
     sites = list(SITES) if args.site == "all" else [args.site]
+
+    state = load_state()
+    if not args.ignore_rest:
+        for site in list(sites):
+            until = resting_until(state, site)
+            if until:
+                print(f"{site}: 차단 후 쉬는 중 ({until.replace('T', ' ')}까지) → 이번엔 건너뜁니다.")
+                sites.remove(site)
+    if not sites:
+        print(datetime.now().strftime("%Y-%m-%d %H:%M"), "모든 사이트가 쉬는 중이라 실행하지 않았어요.")
+        return
+    print(datetime.now().strftime("%Y-%m-%d %H:%M"), "수집 시작:", ", ".join(sites))
 
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     results, blocked = [], set()
@@ -251,9 +293,14 @@ def main():
                         print("  오류:", e)
                         rows = []
                     if rows is None:
-                        print(f"  ⚠ {site} 차단 감지 → 이 사이트는 중단합니다.")
+                        hours = mark_blocked(state, site)
+                        save_state(state)
+                        print(f"  ⚠ {site} 차단 감지 → 이 사이트는 중단하고 {hours}시간 쉽니다.")
                         blocked.add(site)
                         continue
+                    if state.get(site, {}).get("strikes"):  # 다시 열리면 쉬는 단계를 초기화
+                        state[site] = {"strikes": 0}
+                        save_state(state)
                     results.append({"id": p["id"], "site": site, "query": q, "items": rows})
                     for it in rows:
                         tag = " [광고]" if it["isAd"] else ""
@@ -275,7 +322,7 @@ def main():
     save(results, blocked, stamp)
     print(f"저장 완료: data-crawl/prices-{stamp}.json / .csv")
     if blocked:
-        print("차단된 사이트:", ", ".join(sorted(blocked)), "→ 시간을 두고 다시 시도하세요.")
+        print("차단된 사이트:", ", ".join(sorted(blocked)), "→ 쉬는 시간이 지나면 다음 실행 때 다시 시도합니다.")
 
 
 if __name__ == "__main__":
